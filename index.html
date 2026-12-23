@@ -9661,6 +9661,7 @@ let activeSpeech = null;
 let speechTimer = 0;
 function render() {
   const area = AREAS[currentArea];
+  if (!area) return;
   CTX.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
   CTX.imageSmoothingEnabled = true;
   CTX.imageSmoothingQuality = 'high';
@@ -9720,6 +9721,7 @@ function render() {
 // ===== VA CHẠM =====
 function resolveCollision(entity, newX, newY, radius = PLAYER_RADIUS) {
   const area = AREAS[currentArea];
+  if (!area) return { x: newX, y: newY };
   let x = newX, y = newY;
   area.walls.forEach(w => {
     if (x + radius > w.x && x - radius < w.x + w.w && y + radius > w.y && y - radius < w.y + w.h) {
@@ -19553,12 +19555,23 @@ function init() {
   document.querySelectorAll('.area-btn').forEach(b => { b.classList.toggle('active', b.dataset.area === 'apartment'); });
   let lastTime = performance.now();
   function gameLoop(now) {
+    requestAnimationFrame(gameLoop);
     const dt = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
+    if (!AREAS[currentArea]) return;
     update(dt);
     render();
-    requestAnimationFrame(gameLoop);
   }
+  window.addEventListener('DOMContentLoaded', () => {
+    if (!AREAS[currentArea]) {
+      currentArea = 'apartment';
+      player.x = 450;
+      player.y = 360;
+    }
+    document.querySelectorAll('.area-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.area === currentArea);
+    });
+  });
   requestAnimationFrame(gameLoop);
 }
 init();
