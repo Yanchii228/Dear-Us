@@ -24151,7 +24151,7 @@ init();
     elapsedRealSec: 0,
     calledThisTrip: false,
     pendingCall: false,
-    lastCallTime: 0
+    lastCallTime: -Infinity
   };
 
   function closeCallModal() {
@@ -24803,7 +24803,7 @@ init();
     const tiredNote = gx5State.energy < CONFIG.LOW_THRESHOLD ? '\n\n(Nghe giọng em có vẻ hơi mệt rồi đó, về nghỉ sớm nha!)' : '';
 
     document.getElementById('gx5-call-msg').textContent =
-      `"Alo em yêu ơi, anh vừa về tới căn hộ mà chẳng thấy em đâu cả... Gọi thử xem em đang ở đâu đó? Có cần anh qua đón không?"${hungryNote || tiredNote}`;
+      `"Alo em yêu ơi, anh vừa về tới căn hộ mà chẳng thấy em đâu cả... Gọi thử xem em đang ở đâu đó? Có cần anh qua đón không?"${hungryNote}${tiredNote}`;
 
     document.getElementById('gx5-call-reply').textContent = `💬 "Em đang ở ${placeName}, xíu nữa về nha!"`;
 
@@ -24907,11 +24907,30 @@ init();
     }
 
     if (!playerAway || !quanHomeAlone) {
-      callTracker.waitingForCall = false;
-      callTracker.elapsedRealSec = 0;
-      callTracker.pendingCall = false;
-      return;
+   callTracker.waitingForCall = false;
+   callTracker.elapsedRealSec = 0;
+   callTracker.calledThisTrip = false;
+   callTracker.pendingCall = false;
+   return;
     }
+
+    if (!callTracker.waitingForCall && !callTracker.calledThisTrip && !callTracker.pendingCall) {
+   callTracker.waitingForCall = true;
+   callTracker.elapsedRealSec = 0;
+    }
+  
+    if (callTracker.waitingForCall && !callTracker.calledThisTrip) {
+   callTracker.elapsedRealSec += safeDt;
+   if (callTracker.elapsedRealSec >= CONFIG.CALL_DELAY_REAL_SEC) {
+     const now = performance.now();
+     if (now - callTracker.lastCallTime >= CONFIG.CALL_COOLDOWN_REAL_SEC * 1000) {
+       callTracker.pendingCall = true;
+     } else {
+       callTracker.waitingForCall = false;
+       callTracker.calledThisTrip = true;
+     }
+   }
+ }
 
     if (callTracker.waitingForCall && !callTracker.calledThisTrip) {
       callTracker.elapsedRealSec += safeDt;
@@ -28844,9 +28863,7 @@ init();
 
         if (remainMs <= 0) {
           stopGx5Countdown();
-          const dismissBtn = document.getElementById('gx5-call-dismiss');
-          if (dismissBtn) dismissBtn.click();
-          else gx5Overlay.classList.remove('show');
+          gx5Overlay.classList.remove('show');
           handleMissedIncomingCall('quan', 'quan', true);
         }
       };
